@@ -36,6 +36,7 @@ export async function PUT(req: Request) {
       stay_minutes: int(raw.stay_minutes, 30, 600),
       entry: raw.entry ? 1 : 0,
       kids_need_seat: raw.kids_need_seat ? 1 : 0,
+      kid_optional: raw.kid_optional ? 1 : 0,
       bookable: raw.bookable === false ? 0 : 1,
       active: raw.active === false ? 0 : 1,
       tables,

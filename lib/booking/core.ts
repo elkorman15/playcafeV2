@@ -12,7 +12,7 @@ import { SITE } from "@/lib/site";
 
 export type Area = {
   id: number; name: string; subtitle: string; stay_minutes: number; entry: number;
-  kids_need_seat: number; bookable: number; sort: number; active: number;
+  kids_need_seat: number; kid_optional: number; bookable: number; sort: number; active: number;
 };
 export type Table = { id: number; area_id: number; label: string; seats: number; sort: number; active: number };
 export type Status = "pending" | "confirmed" | "seated" | "left" | "cancelled" | "expired" | "noshow";
@@ -57,7 +57,8 @@ export const seatsNeeded = (a: Area, adults: number, kids: number) => Math.max(1
 
 /** Online wird nur der Eintritt bezahlt. Bereiche ohne Eintritt (Café, Arbeiten) sind kostenlos reservierbar. */
 export function priceCents(a: Area, adults: number, kids: number) {
-  return a.entry && kids > 0 ? entryPrice(kids, adults) * 100 : 0;
+  if (!a.entry || (kids < 1 && !a.kid_optional)) return 0;
+  return entryPrice(kids, adults) * 100; // ohne Kind: Erwachsenen-Eintritt
 }
 
 /* ────────────────────────────── Belegung berechnen ────────────────────────────── */
@@ -244,7 +245,7 @@ export function createOnlineBooking(input: {
   if (!isOpenDay(input.date)) throw new BookingError("An diesem Tag haben wir geschlossen.");
   if (input.adults < 1) throw new BookingError("Mindestens ein Erwachsener kommt mit.");
   if (input.adults + input.kids > MAX_PEOPLE) throw new BookingError(`Online geht es bis ${MAX_PEOPLE} Personen. Für größere Gruppen schickt uns bitte eine Anfrage.`);
-  if (area.entry && input.kids < 1) throw new BookingError("Für diesen Bereich bitte mindestens ein Kind angeben.");
+  if (area.entry && !area.kid_optional && input.kids < 1) throw new BookingError("Für diesen Bereich bitte mindestens ein Kind angeben.");
 
   const seats = seatsNeeded(area, input.adults, input.kids);
   const price = priceCents(area, input.adults, input.kids);
@@ -390,7 +391,7 @@ export function noShow(id: number) {
 
 /* ────────────────────────────── Einrichtung (Bereiche & Tische) ────────────────────────────── */
 
-export type AreaInput = Pick<Area, "name" | "subtitle" | "stay_minutes" | "entry" | "kids_need_seat" | "bookable" | "active"> & {
+export type AreaInput = Pick<Area, "name" | "subtitle" | "stay_minutes" | "entry" | "kids_need_seat" | "kid_optional" | "bookable" | "active"> & {
   id?: number; tables: { id?: number; label: string; seats: number; active: number }[];
 };
 
@@ -401,11 +402,11 @@ export function saveSetup(list: AreaInput[]) {
     list.forEach((a, i) => {
       let areaId = a.id;
       if (areaId) {
-        d.prepare(`UPDATE areas SET name = ?, subtitle = ?, stay_minutes = ?, entry = ?, kids_need_seat = ?, bookable = ?, active = ?, sort = ? WHERE id = ?`)
-          .run(a.name, a.subtitle, a.stay_minutes, a.entry, a.kids_need_seat, a.bookable, a.active, i, areaId);
+        d.prepare(`UPDATE areas SET name = ?, subtitle = ?, stay_minutes = ?, entry = ?, kids_need_seat = ?, kid_optional = ?, bookable = ?, active = ?, sort = ? WHERE id = ?`)
+          .run(a.name, a.subtitle, a.stay_minutes, a.entry, a.kids_need_seat, a.kid_optional, a.bookable, a.active, i, areaId);
       } else {
-        areaId = Number(d.prepare(`INSERT INTO areas (name, subtitle, stay_minutes, entry, kids_need_seat, bookable, active, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
-          .run(a.name, a.subtitle, a.stay_minutes, a.entry, a.kids_need_seat, a.bookable, a.active, i).lastInsertRowid);
+        areaId = Number(d.prepare(`INSERT INTO areas (name, subtitle, stay_minutes, entry, kids_need_seat, kid_optional, bookable, active, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+          .run(a.name, a.subtitle, a.stay_minutes, a.entry, a.kids_need_seat, a.kid_optional, a.bookable, a.active, i).lastInsertRowid);
       }
       a.tables.forEach((t, j) => {
         if (t.id) {

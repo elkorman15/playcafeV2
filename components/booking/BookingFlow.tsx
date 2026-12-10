@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { isValidEmail } from "@/lib/site";
 import "@/app/booking.css";
 
-type AreaInfo = { id: number; name: string; subtitle: string; stay: number; entry: boolean; kidsNeedSeat: boolean; capacity: number; maxTable: number };
+type AreaInfo = { id: number; name: string; subtitle: string; stay: number; entry: boolean; kidOptional: boolean; kidsNeedSeat: boolean; capacity: number; maxTable: number };
 type Meta = { first: string; last: string; openDays: number[]; payOnline: boolean; maxPeople: number; areas: AreaInfo[] };
 type Slot = { time: string; free: number; ok: boolean };
 
@@ -44,7 +44,7 @@ export default function BookingFlow() {
   }, []);
 
   const area = meta?.areas.find((a) => a.id === areaId) ?? null;
-  const needKid = !!area?.entry;
+  const needKid = !!area?.entry && !area.kidOptional;
   const max = meta?.maxPeople ?? 8;
 
   useEffect(() => { if (needKid && kids < 1) setKids(1); }, [needKid, kids]);
@@ -132,7 +132,7 @@ export default function BookingFlow() {
               onClick={() => { setAreaId(a.id); requestAnimationFrame(() => dateRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })); }}>
               <b>{a.name}</b>
               <small>{a.subtitle}</small>
-              <small>{a.entry ? "Eintritt laut Preisliste" : "kostenlos reservieren"}</small>
+              <small>{a.entry ? (a.kidOptional ? "Eintritt, ohne Kind 5 € pro Erwachsenem" : "Eintritt laut Preisliste") : "kostenlos reservieren"}</small>
             </button>
           ))}
         </div>
