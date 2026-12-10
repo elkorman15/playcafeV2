@@ -224,7 +224,7 @@ export default function BookingFlow() {
         </ul>
         <label className="check">
           <input type="checkbox" name="consent" aria-invalid={err?.field === "consent" || undefined} />
-          <span>Ich bin mit diesen Bedingungen einverstanden und habe die <a href="/datenschutz" target="_blank">Datenschutzerklärung</a> gelesen.</span>
+          <span>Ich akzeptiere die <a href="/reservierungsbedingungen" target="_blank">Reservierungsbedingungen</a> und habe die <a href="/datenschutz" target="_blank">Datenschutzerklärung</a> gelesen.</span>
         </label>
         {err && <p className="err" role="alert">{err.msg}</p>}
         <button className="btn" type="submit" disabled={!time || sending || tooBig}>

@@ -38,6 +38,8 @@ export async function sendConfirmation(b: Booking, base: string) {
     `Reservierung ansehen oder stornieren: ${url}`,
     cancelNote,
     "",
+    `Reservierungsbedingungen: ${base}/reservierungsbedingungen`,
+    "",
     `Bis bald!\n${SITE.name}\n${SITE.phoneDisplay}`,
   ].filter((l) => l !== null).join("\n");
 
@@ -55,7 +57,7 @@ export async function sendConfirmation(b: Booking, base: string) {
     </div>
     <p style="margin:20px 0 0;font-size:14px;color:#54565F">Euer Platz wird 15 Minuten ab der reservierten Zeit gehalten. Bleibt so lange ihr möchtet.</p>
     <p style="margin:20px 0 0"><a href="${esc(url)}" style="display:inline-block;background:#EC9B86;color:#2F3138;font-weight:700;text-decoration:none;padding:12px 20px;border-radius:999px">Reservierung ansehen</a></p>
-    <p style="margin:12px 0 0;font-size:13px;color:#54565F">${cancelNote}</p>
+    <p style="margin:12px 0 0;font-size:13px;color:#54565F">${cancelNote} <a href="${esc(base)}/reservierungsbedingungen" style="color:#A64E39">Reservierungsbedingungen</a></p>
   </div>
   <p style="font-size:12px;color:#54565F;text-align:center;margin-top:16px">${esc(SITE.name)} · Handelskai 94–96, 1200 Wien · ${esc(SITE.phoneDisplay)}</p>
 </div></body></html>`;

@@ -165,7 +165,7 @@ export function Footer() {
             <li><a href="#preise">Eintritt</a></li><li><a href="#feiern">Feiern &amp; Raummiete</a></li><li><a href="#besuch">Anfahrt &amp; Zeiten</a></li>
           </ul></nav>
           <nav aria-labelledby="f-recht"><h2 id="f-recht" className="fh">Rechtliches</h2><ul>
-            <li><Link href="/impressum">Impressum</Link></li><li><Link href="/datenschutz">Datenschutz</Link></li><li><a href={SITE.instagram} rel="noopener">Instagram</a></li>
+            <li><Link href="/impressum">Impressum</Link></li><li><Link href="/datenschutz">Datenschutz</Link></li><li><Link href="/reservierungsbedingungen">Reservierungsbedingungen</Link></li><li><a href={SITE.instagram} rel="noopener">Instagram</a></li>
           </ul></nav>
         </div>
         <div className="legal"><span>© <Year /> {SITE.name} · Handelskai 94–96, 1200 Wien</span><span>Schön, dass du da bist!</span></div>

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function Datenschutz() {
   return (
-    <LegalShell footer={<>© {SITE.name} · <Link href="/impressum">Impressum</Link></>}>
+    <LegalShell footer={<>© {SITE.name} · <Link href="/impressum">Impressum</Link> · <Link href="/reservierungsbedingungen">Reservierungsbedingungen</Link></>}>
       <h1>Datenschutzerklärung</h1>
       <p className={s.lead}>Wir verarbeiten personenbezogene Daten nur auf Grundlage der DSGVO und des österreichischen Datenschutzgesetzes (DSG).</p>
       <div className={s.card}>

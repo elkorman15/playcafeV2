@@ -77,6 +77,7 @@ Alles läuft im selben Container, ohne extra Dienst. Die Daten liegen in einer S
 | --- | --- |
 | `/#auslastung` | Live-Auslastung pro Bereich (Ring mit %, freie Plätze, nächste Stunden) |
 | `/reservieren` | Buchungsstrecke: Bereich → Personen → Tag → Uhrzeit → Angaben → Eintritt bezahlen (nur Bereiche mit Eintritt) |
+| `/reservierungsbedingungen` | Bedingungen für Online-Reservierungen (Fristen und Preise kommen aus dem Code) |
 | `/reservierung/<token>` | Bestätigung mit QR-Code und Code, Storno (bezahlter Eintritt: bis 24 h vorher) |
 | `/team` | Tablet am Eingang: Tischplan, Reservierungen, QR scannen, Gäste ohne Reservierung, **Einrichtung** (Bereiche, Tische, Plätze) |
 | `lib/booking/*` | Logik: Datenbank, Belegung, Stripe, Mails, QR, Team-Login |
@@ -147,4 +148,5 @@ TEAM_PIN=123456 npm run dev   # Datenbank landet in ./data (nicht im Git)
 - [ ] Google Business Profile, Search Console (Sitemap einreichen), PageSpeed Insights
 - [ ] Echte Fotos ergänzen
 - [ ] Coolify: Volume `/app/data`, `TEAM_PIN` setzen, unter `/team` → Einrichtung die echten Tische eintragen
+- [ ] Reservierungsbedingungen (`/reservierungsbedingungen`) von WKO, Steuerberater oder Anwalt prüfen lassen
 - [ ] Stripe einrichten (siehe oben), Testbuchung mit Testkarte, dann live schalten
