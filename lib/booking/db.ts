@@ -79,7 +79,7 @@ function seed(db: DatabaseSync) {
   const areas: [string, string, number, number, number, [string, number][]][] = [
     ["Spielbereich", "Mit Eintritt", 1, 0, 0, [["S1", 4], ["S2", 4], ["S3", 4], ["S4", 4]]],
     ["Babybereich", "Ruhiger Babybereich, mit Eintritt", 1, 0, 0, [["B1", 2], ["B2", 2]]],
-    ["Café", "Ohne Eintritt, auch ohne Kind", 0, 1, 0, [["C1", 2], ["C2", 2], ["C3", 4]]],
+    ["Café", "Elternplätze, Kinder spielen nebenan", 1, 0, 0, [["C1", 2], ["C2", 2], ["C3", 4]]],
     ["Arbeitsbereich", "Auch ohne Kind, gratis WLAN", 1, 0, 1, [["A1", 1], ["A2", 1], ["A3", 1]]],
   ];
   const ia = db.prepare("INSERT INTO areas (name, subtitle, stay_minutes, entry, kids_need_seat, kid_optional, sort) VALUES (?, ?, 120, ?, ?, ?, ?)");
