@@ -1,6 +1,6 @@
 // Service Worker: schnelle Wiederholungsbesuche und eine Offline-Ansicht.
 // Bei Änderungen an Dateien die Versionsnummer erhöhen.
-const VERSION = 'bibis-v2';
+const VERSION = 'bibis-v3';
 const CORE = [
   '/',
   '/manifest.webmanifest',
@@ -24,6 +24,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  // Live-Daten, Reservierungen und Team-App nie aus dem Cache
+  if (/^\/(api|team|reservierung)(\/|$)/.test(new URL(req.url).pathname)) return;
 
   // Seiten: zuerst Netz (immer aktuell), offline aus dem Cache
   if (req.mode === 'navigate') {

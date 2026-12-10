@@ -69,6 +69,55 @@ docker build -t bibis3 .
 docker run --rm -p 3000:3000 bibis3
 ```
 
+## Reservierung, Live-Auslastung und Team-App
+
+Alles läuft im selben Container, ohne extra Dienst. Die Daten liegen in einer SQLite-Datei (`node:sqlite`, in Node eingebaut).
+
+| Pfad | Inhalt |
+| --- | --- |
+| `/#auslastung` | Live-Auslastung pro Bereich (Ring mit %, freie Plätze, nächste Stunden) |
+| `/reservieren` | Buchungsstrecke: Bereich → Personen → Tag → Uhrzeit → Angaben → Bezahlung |
+| `/reservierung/<token>` | Bestätigung mit QR-Code und Code, Storno bis 24 h vorher |
+| `/team` | Tablet am Eingang: Tischplan, Reservierungen, QR scannen, Gäste ohne Reservierung, **Einrichtung** (Bereiche, Tische, Plätze) |
+| `lib/booking/*` | Logik: Datenbank, Belegung, Stripe, Mails, QR, Team-Login |
+| `docs/reservierung-auslastung-konzept.md` | Wie das System funktioniert und warum |
+
+### Einrichten in Coolify
+
+1. **Persistenter Speicher** (wichtig, sonst sind Reservierungen nach jedem Deploy weg): Ressource → *Persistent Storage* → *Add* → Volume, Ziel-Pfad `/app/data`.
+2. **Environment Variables** (Laufzeit):
+
+| Variable | Wert |
+| --- | --- |
+| `TEAM_PIN` | PIN für `/team`, mind. 6 Zeichen. Neue PIN = alle Tablets abgemeldet |
+| `STRIPE_SECRET_KEY` | `sk_test_…` bzw. `sk_live_…` (leer = keine Online-Zahlung, „vor Ort zu bezahlen“) |
+| `STRIPE_WEBHOOK_SECRET` | `whsec_…` vom Webhook-Endpunkt |
+
+3. Deployen, `/team` auf dem Tablet öffnen, mit der PIN anmelden und unter **Einrichtung** die echten Bereiche, Tische und Plätze eintragen. Beim ersten Start sind Beispielwerte drin. Am Tablet „Zum Home-Bildschirm hinzufügen“, dann startet es wie eine App.
+
+Die Bestätigungs-Mails gehen über dieselben SMTP-Zugangsdaten wie das Anfrageformular.
+
+### Stripe einrichten (Schritt für Schritt)
+
+1. Konto auf [stripe.com](https://dashboard.stripe.com/register) anlegen: Firmendaten, Bankkonto für Auszahlungen, Ausweis. Bis die Prüfung durch ist, geht alles im **Testmodus**.
+2. *Einstellungen → Zahlungsmethoden*: **Karten, EPS, Apple Pay, Google Pay** einschalten. Die Zahlungsseite zeigt automatisch, was eingeschaltet ist.
+3. *Einstellungen → Branding*: Logo und Farbe (`#EC9B86`) hochladen, damit die Zahlungsseite nach BiBi's aussieht. *Einstellungen → Öffentliche Details*: Name „BiBi's playcafé“, Telefon, E-Mail.
+4. *Entwickler → API-Schlüssel*: den **Geheimschlüssel** (`sk_test_…`) kopieren → in Coolify als `STRIPE_SECRET_KEY`.
+5. *Entwickler → Webhooks → Endpunkt hinzufügen*:
+   - URL: `https://bibis-playcafe.at/api/stripe/webhook`
+   - Ereignisse: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`
+   - Danach das **Signatur-Geheimnis** (`whsec_…`) anzeigen → in Coolify als `STRIPE_WEBHOOK_SECRET`.
+6. Neu deployen und testen: auf `/reservieren` buchen, mit Testkarte `4242 4242 4242 4242`, beliebiges Ablaufdatum in der Zukunft, beliebige Prüfnummer bezahlen. Die Bestätigung erscheint, die Mail kommt, im Tablet steht „bezahlt“. Storno auf der Bestätigungsseite testen (Geld geht zurück).
+7. **Live schalten**: Im Dashboard auf Live-Modus wechseln, Schritt 4 und 5 dort wiederholen (`sk_live_…`, neuer `whsec_…`), in Coolify ersetzen, neu deployen.
+
+Mit dem Steuerberater klären: wie online bezahlte Eintritte in der Registrierkasse erfasst werden und welcher Beleg dafür ausgestellt wird. Stripe kann unter *Einstellungen → E-Mails* automatisch Zahlungsbelege verschicken.
+
+### Lokal testen
+
+```bash
+TEAM_PIN=123456 npm run dev   # Datenbank landet in ./data (nicht im Git)
+```
+
 ## Was eingebaut ist
 
 **Performance**
@@ -97,3 +146,5 @@ docker run --rm -p 3000:3000 bibis3
 - [ ] Hostinger-Zugangsdaten (`SMTP_USER`, `SMTP_PASS`) in Coolify eintragen und eine Test-Anfrage senden
 - [ ] Google Business Profile, Search Console (Sitemap einreichen), PageSpeed Insights
 - [ ] Echte Fotos ergänzen
+- [ ] Coolify: Volume `/app/data`, `TEAM_PIN` setzen, unter `/team` → Einrichtung die echten Tische eintragen
+- [ ] Stripe einrichten (siehe oben), Testbuchung mit Testkarte, dann live schalten

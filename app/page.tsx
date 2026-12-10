@@ -4,6 +4,7 @@ import { SquiggleSprite } from "@/components/Deco";
 import Header from "@/components/Header";
 import { InquiryProvider } from "@/components/Inquiry";
 import Hero from "@/components/home/Hero";
+import { Live } from "@/components/home/Live";
 import { Courses, Menu, Party, Work } from "@/components/home/Offer";
 import { PlayCorners, Prices, Why } from "@/components/home/Play";
 import { Faq, Footer, Signup, Visit } from "@/components/home/Visit";
@@ -77,6 +78,7 @@ export default function Home() {
       <Header />
       <main id="main" className="home" tabIndex={-1}>
         <Hero />
+        <Live />
         <Why />
         <PlayCorners />
         <Prices />

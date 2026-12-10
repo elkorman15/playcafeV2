@@ -47,6 +47,8 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       { source: "/assets/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }] },
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
+      // Team-Tablet darf die Kamera zum QR-Scannen nutzen (überschreibt die Regel oben)
+      { source: "/team", headers: [{ key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), interest-cohort=()" }] },
     ];
   },
   async redirects() {
