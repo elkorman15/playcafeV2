@@ -47,10 +47,14 @@ export default function Header() {
             </li>
           ))}
           <li className="mobile-cta">
+            <a className="btn" href="/reservieren">Reservieren</a>
+          </li>
+          <li className="mobile-cta">
             <OpenInquiryButton className="btn olive" onOpen={() => setOpen(false)}>Anfrage senden</OpenInquiryButton>
           </li>
         </ul>
         <div className="nav-cta">
+          <a className="btn" href="/reservieren" data-analytics-event="cta_click" data-analytics-target="reservieren" data-analytics-placement="header">Reservieren</a>
           <OpenInquiryButton className="btn olive">Anfrage senden</OpenInquiryButton>
           <button ref={burger} className="burger" type="button" aria-controls="menu" aria-expanded={open}
             aria-label={open ? "Menü schließen" : "Menü öffnen"} onClick={() => setOpen((o) => !o)}>

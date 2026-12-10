@@ -9,3 +9,4 @@ out
 legacy
 npm-debug.log*
 .DS_Store
+data

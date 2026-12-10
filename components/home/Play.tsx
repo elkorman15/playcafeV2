@@ -146,6 +146,7 @@ export function Prices() {
               <ul className="extras">
                 <li><span>Jeder weitere Erwachsene</span><b>+ {PRICE.extraAdult} €</b></li>
                 <li><span>Jedes weitere Kind</span><b>+ {PRICE.extraKid} €</b></li>
+                <li><span>Erwachsene ohne Kind (Arbeitsbereich)</span><b>{PRICE.adultOnly} €</b></li>
               </ul>
             </div>
             <PriceCalculator />

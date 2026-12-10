@@ -11,3 +11,4 @@ legacy/
 .env
 .env.*
 !.env.example
+data/

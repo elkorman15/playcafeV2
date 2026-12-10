@@ -123,7 +123,7 @@ export function Courses() {
 
 const WORK = [
   { t: "Gratis WLAN", p: "Für Mails, Calls und alles dazwischen.", c: "var(--sky)", icon: <path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01" /> },
-  { t: "Arbeitsplätze im vorderen Bereich", p: "Tische im Café, auch ohne Kind und ohne Eintritt in den Spielbereich.", c: "var(--mint)", icon: <><rect x="4" y="5" width="16" height="10" rx="2" /><path d="M2 19h20" /></> },
+  { t: "Arbeitsplätze im vorderen Bereich", p: "Tische im vorderen Bereich, auch ohne Kind: dann 5 € Eintritt pro Erwachsenem.", c: "var(--mint)", icon: <><rect x="4" y="5" width="16" height="10" rx="2" /><path d="M2 19h20" /></> },
   { t: "Barista-Kaffee & Matcha", p: "Frisch zubereitet, direkt an der Theke.", c: "var(--peach)", icon: <><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" /><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16" /></> },
   { t: "Euer Kind im Blick", p: "Der Spielbereich liegt gleich neben dem Café.", c: "var(--butter)", icon: <><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z" /><circle cx="12" cy="12" r="2.5" /></> },
 ];
