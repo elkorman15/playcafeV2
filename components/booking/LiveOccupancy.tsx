@@ -6,7 +6,8 @@ import "@/app/booking.css";
 
 type Live = {
   open: boolean; updatedAt: number; nextOpen: number | null;
-  areas: { id: number; name: string; subtitle: string; bookable: boolean; capacity: number; percent: number; freeSeats: number; freeTables: number; tables: number; forecast: { label: string; percent: number }[] }[];
+  areas: { id: number; name: string; subtitle: string; bookable: boolean; capacity: number; percent: number; freeSeats: number; freeTables: number; tables: number; forecast: { label: string; percent: number; blocked: boolean }[];
+    blockedNow: boolean; blockedUntil: string | null; upcomingBlocks: { from: string; to: string | null }[] }[];
 };
 
 const R = 52;
@@ -55,12 +56,13 @@ export default function LiveOccupancy({ compact = false }: { compact?: boolean }
       </div>
       <div className="live-grid">
         {data.areas.map((a) => {
-          const lv = level(a.percent);
+          const lv = a.blockedNow ? { label: "Nicht verfügbar", color: "var(--greige)", say: `Gerade nicht verfügbar${a.blockedUntil ? `, wieder ab ${a.blockedUntil} Uhr` : " für heute"}.` } : level(a.percent);
           return (
             <article className="live-area" key={a.id} style={vars({ "--lvl": lv.color })}>
               <h3>{a.name}</h3>
               {a.subtitle && <p className="sub">{a.subtitle}</p>}
-              {data.open && <>
+              {data.open && a.blockedNow && <><span className="lvl">{lv.label}</span><p className="say">{lv.say}</p></>}
+              {data.open && !a.blockedNow && <>
                 <div className="ring" role="img" aria-label={`${a.percent} Prozent belegt`}>
                   <svg viewBox="0 0 120 120" aria-hidden="true">
                     <circle className="track" cx="60" cy="60" r={R} />
@@ -75,13 +77,16 @@ export default function LiveOccupancy({ compact = false }: { compact?: boolean }
                   {a.freeTables > 0 && a.freeSeats > 0 ? ` · ${a.freeTables} ${a.freeTables === 1 ? "Tisch" : "Tische"} ganz frei` : ""}
                 </p>
               </>}
+              {a.upcomingBlocks.map((b) => (
+                <p key={b.from} className="free" style={{ color: "var(--coral-ink)" }}>{data.open ? "Heute" : "Nächster Öffnungstag"} {b.to ? `${b.from}–${b.to} Uhr` : `ab ${b.from} Uhr`} nicht verfügbar</p>
+              ))}
               {a.forecast.length > 0 && (
                 <div className="next">
                   <p>{data.open ? "Nächste Stunden" : "Bereits reserviert"}</p>
                   <ul>
                     {a.forecast.map((f) => (
-                      <li key={f.label} style={vars({ "--lvl": level(f.percent).color, "--w": `${Math.max(2, f.percent)}%` })}>
-                        <span>{f.label}</span><span>{f.percent} %</span>
+                      <li key={f.label} style={vars({ "--lvl": f.blocked ? "var(--greige)" : level(f.percent).color, "--w": f.blocked ? "100%" : `${Math.max(2, f.percent)}%` })}>
+                        <span>{f.label}</span><span>{f.blocked ? "nicht verfügbar" : `${f.percent} %`}</span>
                         <span className="bar" aria-hidden="true"><i /></span>
                       </li>
                     ))}

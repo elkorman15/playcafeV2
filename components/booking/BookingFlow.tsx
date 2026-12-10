@@ -5,7 +5,7 @@ import "@/app/booking.css";
 
 type AreaInfo = { id: number; name: string; subtitle: string; stay: number; entry: boolean; kidOptional: boolean; kidsNeedSeat: boolean; capacity: number; maxTable: number };
 type Meta = { first: string; last: string; openDays: number[]; payOnline: boolean; maxPeople: number; areas: AreaInfo[] };
-type Slot = { time: string; free: number; ok: boolean };
+type Slot = { time: string; free: number; ok: boolean; blocked?: boolean };
 
 const euro = (c: number) => `${(c / 100).toFixed(2).replace(".", ",").replace(",00", "")} €`;
 const utc = (d: string) => { const [y, m, dd] = d.split("-").map(Number); return new Date(Date.UTC(y, m - 1, dd)); };
@@ -164,12 +164,13 @@ export default function BookingFlow() {
         !date ? <p className="empty">Bitte zuerst einen Tag wählen.</p>
           : !slots ? <p className="empty" role="status">Freie Zeiten werden geladen …</p>
           : !slots.length ? <p className="empty">An diesem Tag gibt es keine freien Zeiten mehr.</p>
+          : slots.every((s) => s.blocked) ? <p className="empty">An diesem Tag ist dieser Bereich nicht verfügbar. Bitte einen anderen Tag wählen.</p>
           : <>
             <div className="times" role="group" aria-label="Uhrzeit wählen">
               {slots.map((s) => (
                 <button type="button" key={s.time} className="time" disabled={!s.ok} aria-pressed={s.time === time}
                   onClick={() => { setTime(s.time); requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })); }}
-                  aria-label={`${s.time} Uhr${s.ok ? `, ${s.free} Plätze frei` : ", ausgebucht"}`}>
+                  aria-label={`${s.time} Uhr${s.ok ? `, ${s.free} Plätze frei` : s.blocked ? ", nicht verfügbar" : ", ausgebucht"}`}>
                   {s.time}{s.ok && s.free <= seats + 2 ? <small>nur noch {s.free}</small> : null}
                 </button>
               ))}

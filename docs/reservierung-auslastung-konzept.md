@@ -58,6 +58,17 @@ So steht kein Platz leer, weil jemand nicht kommt, und wer nicht kommt, hat trot
 - **Tischplan**: grün = frei, gelb = teilweise belegt, rot = voll; pro Gruppe „seit 1:20 h“, rot markiert, wenn länger als üblich.
 - Vergessene Gruppen werden nach 12 Stunden automatisch ausgetragen.
 
+## Sperrzeiten: Feiern, Kurse, Schließtage
+
+Feiern, Raummiete und Kurse laufen weiter über „Anfrage senden“ und werden persönlich vereinbart. Sobald etwas zugesagt ist, trägt das Team in der Team-App unter *Sperrzeiten* ein: Datum, von–bis oder ganzer Tag, ganzer Raum oder ein Bereich, interne Notiz.
+
+- In dieser Zeit kann niemand online reservieren (eine Uhrzeit ist gesperrt, wenn die Sperrzeit in die geplanten 2 Stunden fällt).
+- Die Live-Auslastung zeigt „nicht verfügbar“ mit Uhrzeit, die Notiz erscheint nie auf der Website.
+- Gibt es in der Zeit schon Reservierungen, zeigt die Team-App sie mit Name, Telefon und Code an. Das Team klärt das mit den Gästen und storniert mit Rückerstattung.
+- Am Tablet sieht man im Tischplan, wenn ein Bereich heute gesperrt ist.
+
+Offen: ob Kurse (z. B. vormittags im Spielbereich) während der Öffnungszeit laufen. Falls ja, einfach als Sperrzeit für den Spielbereich eintragen.
+
 ## Live-Auslastung auf der Website
 
 Pro Bereich: Ring mit Prozent der belegten Sitzplätze, Ampel (Entspannt / Gut besucht / Fast voll / Voll), „X Plätze frei · Y Tische ganz frei“, und die nächsten 3 Stunden aus Reservierungen und Gästen, die schon da sind. Aktualisiert sich alle 30 Sekunden. Außerhalb der Öffnungszeiten: „Gerade geschlossen, wieder offen …“ und was für den nächsten Tag schon reserviert ist. Es werden nur Zahlen gezeigt, keine Namen.

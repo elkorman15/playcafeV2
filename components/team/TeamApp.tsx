@@ -10,7 +10,8 @@ type TBooking = {
   id: number; code: string; areaId: number; source: string; status: string; start: number; time: string; name: string; phone: string; note: string;
   adults: number; kids: number; seats: number; paid: boolean; price: number; late: boolean; tables: string[];
 };
-type State = { now: number; open: boolean; holdMinutes: number; areas: TArea[]; bookings: TBooking[] };
+type TBlock = { id: number; areaId: number | null; start: number; end: number; note: string; date: string; from: string; to: string; wholeDay: boolean; conflicts: number };
+type State = { now: number; open: boolean; holdMinutes: number; areas: TArea[]; bookings: TBooking[]; blocks: TBlock[] };
 type Alloc = { tableId: number; seats: number };
 type Dlg =
   | { kind: "checkin"; booking: TBooking }
@@ -81,7 +82,7 @@ export function TeamLogin({ configured }: { configured: boolean }) {
 /* ───────── App ───────── */
 export default function TeamApp() {
   const [s, setS] = useState<State | null>(null);
-  const [tab, setTab] = useState<"plan" | "list" | "setup">("plan");
+  const [tab, setTab] = useState<"plan" | "list" | "blocks" | "setup">("plan");
   const [dlg, setDlg] = useState<Dlg | null>(null);
   const [toast, setToast] = useState<{ t: string; bad?: boolean } | null>(null);
   const [q, setQ] = useState("");
@@ -120,7 +121,7 @@ export default function TeamApp() {
       <header className="team-bar">
         <h1>BiBi&apos;s Team <small>{clock(s.now)} · {used}/{cap} Plätze belegt{s.open ? "" : " · geschlossen"}</small></h1>
         <nav className="team-tabs" aria-label="Ansicht">
-          {([["plan", "Tischplan"], ["list", `Reservierungen (${s.bookings.filter((b) => b.status === "confirmed" || b.status === "pending").length})`], ["setup", "Einrichtung"]] as const).map(([k, l]) => (
+          {([["plan", "Tischplan"], ["list", `Reservierungen (${s.bookings.filter((b) => b.status === "confirmed" || b.status === "pending").length})`], ["blocks", "Sperrzeiten"], ["setup", "Einrichtung"]] as const).map(([k, l]) => (
             <button key={k} type="button" className="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>
           ))}
         </nav>
@@ -135,6 +136,11 @@ export default function TeamApp() {
               <h2>{a.name}</h2>
               <span>{a.used}/{a.capacity} Plätze · {a.capacity ? Math.round((a.used / a.capacity) * 100) : 0} %</span>
             </header>
+            {s.blocks.filter((b) => b.areaId === null || b.areaId === a.id).map((b) => (
+              <p key={b.id} className="msg" style={{ background: b.start <= s.now && b.end > s.now ? "var(--blush)" : "var(--butter)", marginBottom: ".8rem" }}>
+                {b.start <= s.now && b.end > s.now ? "Jetzt gesperrt" : "Heute gesperrt"}: {b.wholeDay ? "ganzer Tag" : `${b.from}–${b.to} Uhr`}{b.note ? ` · ${b.note}` : ""}
+              </p>
+            ))}
             <div className="t-tables">
               {a.tables.map((t) => {
                 const u = usedOf(t);
@@ -166,6 +172,7 @@ export default function TeamApp() {
           </section>
         )}
 
+        {tab === "blocks" && <Blocks areas={s.areas} show={show} reload={load} />}
         {tab === "setup" && <Setup show={show} reload={load} />}
       </main>
 
@@ -522,6 +529,89 @@ function Setup({ show, reload }: { show: (t: string, bad?: boolean) => void; rel
           </div>
         </section>
       ))}
+    </div>
+  );
+}
+
+/* ───────── Sperrzeiten: Feiern, Kurse, Schließtage ───────── */
+type Conflict = { name: string; phone: string; email: string; time: string; date: string; code: string };
+const dayText = (d: string) => new Intl.DateTimeFormat("de-AT", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }).format(new Date(`${d}T00:00:00Z`));
+
+function Blocks({ areas, show, reload }: { areas: TArea[]; show: (t: string, bad?: boolean) => void; reload: () => void }) {
+  const [list, setList] = useState<TBlock[] | null>(null);
+  const [f, setF] = useState({ date: "", from: "09:00", to: "12:00", wholeDay: false, areaId: 0, note: "" });
+  const [busy, setBusy] = useState(false);
+  const [conflicts, setConflicts] = useState<Conflict[]>([]);
+
+  useEffect(() => { fetch("/api/team/sperrzeiten", { cache: "no-store" }).then((r) => r.json()).then((d) => setList(d.blocks)); }, []);
+
+  const add = async () => {
+    setBusy(true);
+    const r = await fetch("/api/team/sperrzeiten", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(f) }).catch(() => null);
+    const d = (await r?.json().catch(() => ({}))) as { blocks?: TBlock[]; conflicts?: Conflict[]; error?: string };
+    setBusy(false);
+    if (!r?.ok || !d.blocks) return show(d?.error ?? "Speichern fehlgeschlagen.", true);
+    setList(d.blocks);
+    setConflicts(d.conflicts ?? []);
+    setF((x) => ({ ...x, note: "" }));
+    show("Sperrzeit eingetragen");
+    reload();
+  };
+  const remove = async (id: number) => {
+    if (!confirm("Sperrzeit löschen?")) return;
+    const r = await fetch(`/api/team/sperrzeiten?id=${id}`, { method: "DELETE" }).catch(() => null);
+    if (r?.ok) { setList((await r.json()).blocks); show("Gelöscht"); reload(); }
+  };
+  const areaName = (id: number | null) => (id === null ? "Ganzer Raum" : areas.find((a) => a.id === id)?.name ?? "–");
+
+  return (
+    <div style={{ display: "grid", gap: "1rem" }}>
+      <section className="setup-area">
+        <h2 style={{ fontSize: "1.3rem" }}>Neue Sperrzeit</h2>
+        <p className="dlg-note">Für zugesagte Feiern, Kurse oder Schließtage. In dieser Zeit kann niemand online reservieren. Die Website zeigt nur „nicht verfügbar“ mit Uhrzeit, die Notiz sieht nur das Team.</p>
+        <div className="setup-grid">
+          <div className="field"><label htmlFor="bl-date">Datum</label><input id="bl-date" className="input" type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></div>
+          {!f.wholeDay && <>
+            <div className="field"><label htmlFor="bl-from">Von</label><input id="bl-from" className="input" type="time" step={900} value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></div>
+            <div className="field"><label htmlFor="bl-to">Bis</label><input id="bl-to" className="input" type="time" step={900} value={f.to} onChange={(e) => setF({ ...f, to: e.target.value })} /></div>
+          </>}
+          <div className="field"><label htmlFor="bl-area">Was ist gesperrt?</label>
+            <select id="bl-area" className="input" value={f.areaId} onChange={(e) => setF({ ...f, areaId: Number(e.target.value) })}>
+              <option value={0}>Ganzer Raum</option>
+              {areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
+          </div>
+          <div className="field"><label htmlFor="bl-note">Notiz (intern)</label><input id="bl-note" className="input" maxLength={200} placeholder="z. B. Geburtstag Familie M." value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></div>
+        </div>
+        <label className="check"><input type="checkbox" checked={f.wholeDay} onChange={(e) => setF({ ...f, wholeDay: e.target.checked })} /><span>Ganzer Tag</span></label>
+        <button type="button" className="btn" style={{ justifySelf: "start" }} disabled={busy || !f.date} onClick={add}>Sperrzeit eintragen</button>
+        {conflicts.length > 0 && (
+          <div className="msg" style={{ background: "var(--butter)" }} role="alert">
+            <p>Achtung: {conflicts.length} {conflicts.length === 1 ? "Reservierung fällt" : "Reservierungen fallen"} in diese Zeit. Bitte die Gäste kontaktieren und im Tab „Reservierungen“ mit Rückerstattung stornieren:</p>
+            <ul style={{ margin: ".5rem 0 0", paddingLeft: "1.2rem" }}>
+              {conflicts.map((c) => <li key={c.code}>{dayText(c.date)}, {c.time} Uhr · {c.name} · {c.phone || c.email} · Code {c.code}</li>)}
+            </ul>
+          </div>
+        )}
+      </section>
+
+      <section className="t-area">
+        <header><h2>Eingetragene Sperrzeiten</h2></header>
+        {!list ? <div className="live-skel" style={{ height: 80 }} /> : !list.length ? <p className="empty">Keine Sperrzeiten eingetragen.</p> : (
+          <div className="t-list">
+            {list.map((b) => (
+              <div key={b.id} className="t-row" style={{ gridTemplateColumns: "1fr auto" }}>
+                <span className="who">
+                  <b>{dayText(b.date)} · {b.wholeDay ? "ganzer Tag" : `${b.from}–${b.to} Uhr`}</b>
+                  {b.conflicts > 0 && <span className="badge warn">{b.conflicts} Reservierung{b.conflicts === 1 ? "" : "en"} betroffen</span>}
+                  <small>{areaName(b.areaId)}{b.note ? ` · ${b.note}` : ""}</small>
+                </span>
+                <span className="acts"><button type="button" className="mini bad" onClick={() => remove(b.id)}>Löschen</button></span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

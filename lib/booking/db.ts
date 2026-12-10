@@ -62,6 +62,17 @@ CREATE TABLE IF NOT EXISTS bookings (
 CREATE INDEX IF NOT EXISTS bookings_area_start ON bookings(area_id, start_at);
 CREATE INDEX IF NOT EXISTS bookings_status ON bookings(status);
 
+-- Sperrzeiten: Feiern, Kurse, Schließtage. area_id NULL = ganzer Raum.
+CREATE TABLE IF NOT EXISTS blocks (
+  id         INTEGER PRIMARY KEY,
+  area_id    INTEGER REFERENCES areas(id),
+  start_at   INTEGER NOT NULL,
+  end_at     INTEGER NOT NULL,
+  note       TEXT NOT NULL DEFAULT '',     -- nur intern, erscheint nie auf der Website
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS blocks_time ON blocks(start_at, end_at);
+
 -- Wer sitzt wo: eine Gruppe kann sich auf mehrere Tische verteilen, ein Tisch kann geteilt werden.
 CREATE TABLE IF NOT EXISTS seatings (
   booking_id INTEGER NOT NULL REFERENCES bookings(id),

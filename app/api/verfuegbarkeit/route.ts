@@ -34,6 +34,6 @@ export function GET(req: Request) {
   const kids = int(q.get("kids"), 0, MAX_PEOPLE);
   const seats = seatsNeeded(area, adults, kids);
   const { first, last } = bookingRange();
-  const slots = date < first || date > last ? [] : availability(area, date, seats).map(({ time, free, ok }) => ({ time, free, ok }));
+  const slots = date < first || date > last ? [] : availability(area, date, seats).map(({ time, free, ok, blocked }) => ({ time, free, ok, blocked }));
   return NextResponse.json({ seats, price: priceCents(area, adults, kids), slots }, noStore);
 }

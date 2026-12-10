@@ -4,7 +4,7 @@ import { entryPrice } from "@/lib/site";
 import { db, tx } from "./db";
 import {
   BOOK_DAYS_AHEAD, HOUR, LAST_START_BEFORE_CLOSE, MIN, OPENING, SLOT_STEP,
-  addDays, closingOf, fromVienna, hhmm, isOpenAt, isOpenDay, nextOpening, vienna,
+  addDays, closingOf, fromVienna, hhmm, timeText, isOpenAt, isOpenDay, nextOpening, vienna,
 } from "./time";
 import { SITE } from "@/lib/site";
 
@@ -107,15 +107,63 @@ export function availability(area: Area & { capacity: number }, date: string, se
   if (!isOpenDay(date)) return [];
   const list = intervals(area, now);
   const close = closingOf(date);
-  const slots: { time: string; start: number; free: number; ok: boolean }[] = [];
+  const day = blocksFor(area.id, fromVienna(date, 0), fromVienna(addDays(date, 1), 0));
+  const slots: { time: string; start: number; free: number; ok: boolean; blocked: boolean }[] = [];
   for (let m = OPENING.from; m <= OPENING.to - LAST_START_BEFORE_CLOSE; m += SLOT_STEP) {
     const start = fromVienna(date, m);
     if (start < now - 5 * MIN) continue;
     const end = Math.min(start + area.stay_minutes * MIN, close);
-    const free = Math.max(0, area.capacity - peak(list, start, end));
-    slots.push({ time: hhmm(m), start, free, ok: free >= seats });
+    // Gesperrt, wenn die Sperrzeit in den geplanten Aufenthalt fällt
+    const blocked = day.some((b) => b.start_at < end && b.end_at > start);
+    const free = blocked ? 0 : Math.max(0, area.capacity - peak(list, start, end));
+    slots.push({ time: hhmm(m), start, free, ok: !blocked && free >= seats, blocked });
   }
   return slots;
+}
+
+/* ────────────────────────────── Sperrzeiten ────────────────────────────── */
+
+export type Block = { id: number; area_id: number | null; start_at: number; end_at: number; note: string; created_at: number };
+
+/** Sperrzeiten, die einen Bereich im Zeitraum betreffen (eigene und die für den ganzen Raum). */
+export function blocksFor(areaId: number | null, from: number, to: number) {
+  return db().prepare(
+    `SELECT * FROM blocks WHERE start_at < ? AND end_at > ? ${areaId === null ? "" : "AND (area_id IS NULL OR area_id = ?)"} ORDER BY start_at`,
+  ).all(...(areaId === null ? [to, from] : [to, from, areaId])) as Block[];
+}
+
+export function listBlocks(now = Date.now()) {
+  const today = fromVienna(vienna(now).date, 0);
+  return (db().prepare("SELECT * FROM blocks WHERE end_at > ? ORDER BY start_at").all(today) as Block[]).map((b) => ({
+    id: b.id, areaId: b.area_id, start: b.start_at, end: b.end_at, note: b.note,
+    date: vienna(b.start_at).date, from: timeText(b.start_at), to: timeText(b.end_at),
+    wholeDay: vienna(b.start_at).minutes === 0 && b.end_at - b.start_at >= 23 * HOUR,
+    conflicts: bookingsIn(b.area_id, b.start_at, b.end_at).length,
+  }));
+}
+
+/** Bezahlte oder offene Reservierungen, die in eine Sperrzeit fallen (die muss das Team klären). */
+function bookingsIn(areaId: number | null, from: number, to: number) {
+  return db().prepare(
+    `SELECT b.* FROM bookings b JOIN areas a ON a.id = b.area_id
+      WHERE b.status IN ('pending', 'confirmed') AND b.start_at < ? AND b.start_at + a.stay_minutes * 60000 > ?
+      ${areaId === null ? "" : "AND b.area_id = ?"} ORDER BY b.start_at`,
+  ).all(...(areaId === null ? [to, from] : [to, from, areaId])) as Booking[];
+}
+
+export function addBlock(input: { date: string; from: string; to: string; wholeDay: boolean; areaId: number | null; note: string }, now = Date.now()) {
+  const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+  const start = input.wholeDay ? fromVienna(input.date, 0) : fromVienna(input.date, toMin(input.from));
+  const end = input.wholeDay ? fromVienna(addDays(input.date, 1), 0) : fromVienna(input.date, toMin(input.to));
+  if (end <= start) throw new BookingError("Die Endzeit muss nach der Startzeit liegen.");
+  if (end < now) throw new BookingError("Diese Zeit liegt in der Vergangenheit.");
+  if (input.areaId !== null && !getArea(input.areaId)) throw new BookingError("Bereich nicht gefunden.");
+  db().prepare("INSERT INTO blocks (area_id, start_at, end_at, note, created_at) VALUES (?, ?, ?, ?, ?)").run(input.areaId, start, end, input.note, now);
+  return bookingsIn(input.areaId, start, end).map((b) => ({ name: b.name, phone: b.phone, email: b.email, time: timeText(b.start_at), date: vienna(b.start_at).date, code: b.code }));
+}
+
+export function deleteBlock(id: number) {
+  db().prepare("DELETE FROM blocks WHERE id = ?").run(id);
 }
 
 /** Erster buchbarer Tag: heute, frühestens ab Eröffnung. */
@@ -160,6 +208,10 @@ export function liveStatus(now = Date.now()) {
       const usedTables = new Set(here.map((x) => x.table_id));
       const list = intervals(a, now);
       const pct = (n: number) => (a.capacity ? Math.min(100, Math.round((n / a.capacity) * 100)) : 0);
+      // Sperrzeiten heute (Website zeigt nur die Uhrzeit, nie die interne Notiz)
+      const today = blocksFor(a.id, Math.min(now, base), fromVienna(addDays(v.date, 1), 0));
+      const current = today.find((b) => b.start_at <= now && b.end_at > now);
+      const upcoming = today.filter((b) => b.start_at > now).map((b) => ({ from: timeText(b.start_at), to: b.end_at >= closingOf(vienna(b.start_at).date) ? null : timeText(b.end_at) }));
       return {
         id: a.id,
         name: a.name,
@@ -171,7 +223,14 @@ export function liveStatus(now = Date.now()) {
         freeSeats: open ? Math.max(0, a.capacity - used) : a.capacity,
         freeTables: a.tables.filter((t) => !usedTables.has(t.id)).length,
         tables: a.tables.length,
-        forecast: blocks.map((b) => ({ label: b.label, percent: pct(peak(list, Math.max(b.from, now), b.to)) })),
+        forecast: blocks.map((b) => ({
+          label: b.label,
+          percent: pct(peak(list, Math.max(b.from, now), b.to)),
+          blocked: today.some((x) => x.start_at < b.to && x.end_at > Math.max(b.from, now)),
+        })),
+        blockedNow: open && !!current,
+        blockedUntil: current && current.end_at < closingOf(v.date) ? timeText(current.end_at) : null,
+        upcomingBlocks: upcoming,
       };
     }),
   };
@@ -314,6 +373,7 @@ export function teamState(now = Date.now()) {
     now,
     open: isOpenAt(now),
     holdMinutes: HOLD_MINUTES,
+    blocks: listBlocks(now).filter((b) => b.start < to),
     areas: listAreas().map((a) => ({
       id: a.id, name: a.name, subtitle: a.subtitle, stay: a.stay_minutes, capacity: a.capacity, kidsNeedSeat: !!a.kids_need_seat,
       used: seated.filter((s) => s.area_id === a.id).reduce((s, x) => s + x.seats, 0),

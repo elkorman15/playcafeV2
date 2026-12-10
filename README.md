@@ -79,7 +79,7 @@ Alles läuft im selben Container, ohne extra Dienst. Die Daten liegen in einer S
 | `/reservieren` | Buchungsstrecke: Bereich → Personen → Tag → Uhrzeit → Angaben → Eintritt bezahlen (nur Bereiche mit Eintritt) |
 | `/reservierungsbedingungen` | Bedingungen für Online-Reservierungen (Fristen und Preise kommen aus dem Code) |
 | `/reservierung/<token>` | Bestätigung mit QR-Code und Code, Storno (bezahlter Eintritt: bis 24 h vorher) |
-| `/team` | Tablet am Eingang: Tischplan, Reservierungen, QR scannen, Gäste ohne Reservierung, **Einrichtung** (Bereiche, Tische, Plätze) |
+| `/team` | Tablet am Eingang: Tischplan, Reservierungen, QR scannen, Gäste ohne Reservierung, **Sperrzeiten** (Feiern, Kurse, Schließtage), **Einrichtung** (Bereiche, Tische, Plätze) |
 | `lib/booking/*` | Logik: Datenbank, Belegung, Stripe, Mails, QR, Team-Login |
 | `docs/reservierung-auslastung-konzept.md` | Wie das System funktioniert und warum |
 
