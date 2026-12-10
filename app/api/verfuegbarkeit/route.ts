@@ -22,8 +22,7 @@ export function GET(req: Request) {
       payOnline: stripeEnabled(),
       maxPeople: MAX_PEOPLE,
       areas: listAreas().filter((a) => a.bookable && a.capacity > 0).map((a) => ({
-        id: a.id, name: a.name, subtitle: a.subtitle, stay: a.stay_minutes, priceMode: a.price_mode,
-        deposit: a.deposit_cents, kidsNeedSeat: !!a.kids_need_seat, capacity: a.capacity,
+        id: a.id, name: a.name, subtitle: a.subtitle, stay: a.stay_minutes, entry: !!a.entry, kidsNeedSeat: !!a.kids_need_seat, capacity: a.capacity,
         maxTable: Math.max(0, ...a.tables.map((t) => t.seats)),
       })),
     }, noStore);

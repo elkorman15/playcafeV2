@@ -76,8 +76,8 @@ Alles läuft im selben Container, ohne extra Dienst. Die Daten liegen in einer S
 | Pfad | Inhalt |
 | --- | --- |
 | `/#auslastung` | Live-Auslastung pro Bereich (Ring mit %, freie Plätze, nächste Stunden) |
-| `/reservieren` | Buchungsstrecke: Bereich → Personen → Tag → Uhrzeit → Angaben → Bezahlung |
-| `/reservierung/<token>` | Bestätigung mit QR-Code und Code, Storno bis 24 h vorher |
+| `/reservieren` | Buchungsstrecke: Bereich → Personen → Tag → Uhrzeit → Angaben → Eintritt bezahlen (nur Bereiche mit Eintritt) |
+| `/reservierung/<token>` | Bestätigung mit QR-Code und Code, Storno (bezahlter Eintritt: bis 24 h vorher) |
 | `/team` | Tablet am Eingang: Tischplan, Reservierungen, QR scannen, Gäste ohne Reservierung, **Einrichtung** (Bereiche, Tische, Plätze) |
 | `lib/booking/*` | Logik: Datenbank, Belegung, Stripe, Mails, QR, Team-Login |
 | `docs/reservierung-auslastung-konzept.md` | Wie das System funktioniert und warum |
@@ -90,10 +90,10 @@ Alles läuft im selben Container, ohne extra Dienst. Die Daten liegen in einer S
 | Variable | Wert |
 | --- | --- |
 | `TEAM_PIN` | PIN für `/team`, mind. 6 Zeichen. Neue PIN = alle Tablets abgemeldet |
-| `STRIPE_SECRET_KEY` | `sk_test_…` bzw. `sk_live_…` (leer = keine Online-Zahlung, „vor Ort zu bezahlen“) |
+| `STRIPE_SECRET_KEY` | `sk_test_…` bzw. `sk_live_…` (leer = keine Online-Zahlung, „Eintritt vor Ort“) |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_…` vom Webhook-Endpunkt |
 
-3. Deployen, `/team` auf dem Tablet öffnen, mit der PIN anmelden und unter **Einrichtung** die echten Bereiche, Tische und Plätze eintragen. Beim ersten Start sind Beispielwerte drin. Am Tablet „Zum Home-Bildschirm hinzufügen“, dann startet es wie eine App.
+3. Deployen, `/team` auf dem Tablet öffnen, mit der PIN anmelden und unter **Einrichtung** die echten Bereiche, Tische und Plätze eintragen. Beim ersten Start stehen dort nur Platzhalter. Am Tablet „Zum Home-Bildschirm hinzufügen“, dann startet es wie eine App.
 
 Die Bestätigungs-Mails gehen über dieselben SMTP-Zugangsdaten wie das Anfrageformular.
 
@@ -107,7 +107,7 @@ Die Bestätigungs-Mails gehen über dieselben SMTP-Zugangsdaten wie das Anfragef
    - URL: `https://bibis-playcafe.at/api/stripe/webhook`
    - Ereignisse: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`
    - Danach das **Signatur-Geheimnis** (`whsec_…`) anzeigen → in Coolify als `STRIPE_WEBHOOK_SECRET`.
-6. Neu deployen und testen: auf `/reservieren` buchen, mit Testkarte `4242 4242 4242 4242`, beliebiges Ablaufdatum in der Zukunft, beliebige Prüfnummer bezahlen. Die Bestätigung erscheint, die Mail kommt, im Tablet steht „bezahlt“. Storno auf der Bestätigungsseite testen (Geld geht zurück).
+6. Neu deployen und testen: im Spielbereich auf `/reservieren` buchen, mit Testkarte `4242 4242 4242 4242`, beliebiges Ablaufdatum in der Zukunft, beliebige Prüfnummer bezahlen. Die Bestätigung erscheint, die Mail kommt, im Tablet steht „bezahlt“. Storno auf der Bestätigungsseite testen (Geld geht zurück).
 7. **Live schalten**: Im Dashboard auf Live-Modus wechseln, Schritt 4 und 5 dort wiederholen (`sk_live_…`, neuer `whsec_…`), in Coolify ersetzen, neu deployen.
 
 Mit dem Steuerberater klären: wie online bezahlte Eintritte in der Registrierkasse erfasst werden und welcher Beleg dafür ausgestellt wird. Stripe kann unter *Einstellungen → E-Mails* automatisch Zahlungsbelege verschicken.

@@ -18,7 +18,8 @@ export async function sendConfirmation(b: Booking, base: string) {
   const url = bookingUrl(base, b);
   const when = `${dateText(b.start_at)}, ${timeText(b.start_at)} Uhr`;
   const people = `${b.adults} ${b.adults === 1 ? "Erwachsener" : "Erwachsene"}${b.kids ? `, ${b.kids} ${b.kids === 1 ? "Kind" : "Kinder"}` : ""}`;
-  const pay = b.paid ? `Bezahlt: ${euro(b.price_cents)}` : b.price_cents ? `Vor Ort zu zahlen: ${euro(b.price_cents)}` : "";
+  const cancelNote = b.price_cents > 0 ? "Kostenlos stornieren bis 24 Stunden vorher." : "Falls ihr doch nicht kommt, storniert bitte über diesen Link.";
+  const pay = b.paid ? `Bezahlt: ${euro(b.price_cents)}` : b.price_cents ? `Eintritt vor Ort: ${euro(b.price_cents)}` : "";
 
   const text = [
     `Hallo ${b.name},`,
@@ -34,7 +35,8 @@ export async function sendConfirmation(b: Booking, base: string) {
     "Zeigt beim Ankommen einfach den QR-Code in dieser Mail oder sagt euren Namen.",
     "Euer Platz wird 15 Minuten ab der reservierten Zeit gehalten. Bleibt so lange ihr möchtet.",
     "",
-    `Reservierung ansehen oder stornieren (kostenlos bis 24 Stunden vorher): ${url}`,
+    `Reservierung ansehen oder stornieren: ${url}`,
+    cancelNote,
     "",
     `Bis bald!\n${SITE.name}\n${SITE.phoneDisplay}`,
   ].filter((l) => l !== null).join("\n");
@@ -46,14 +48,14 @@ export async function sendConfirmation(b: Booking, base: string) {
     <p style="margin:0 0 6px;font-size:14px;color:#54565F">BiBi's playcafé</p>
     <h1 style="margin:0 0 16px;font-size:24px">Eure Reservierung ist bestätigt</h1>
     <p style="margin:0 0 16px">Hallo ${esc(b.name)}, wir freuen uns auf euch!</p>
-    <table style="border-collapse:collapse;margin-bottom:20px">${row("Wann", when)}${row("Bereich", area?.name ?? "")}${row("Personen", people)}${row("Code", b.code)}${pay ? row(b.paid ? "Bezahlt" : "Vor Ort", euro(b.price_cents)) : ""}</table>
+    <table style="border-collapse:collapse;margin-bottom:20px">${row("Wann", when)}${row("Bereich", area?.name ?? "")}${row("Personen", people)}${row("Code", b.code)}${pay ? row(b.paid ? "Eintritt bezahlt" : "Eintritt vor Ort", euro(b.price_cents)) : ""}</table>
     <div style="text-align:center;background:#fff;border-radius:18px;padding:16px">
       <img src="cid:qr" width="200" height="200" alt="QR-Code eurer Reservierung" style="display:inline-block">
       <p style="margin:8px 0 0;font-size:14px;color:#54565F">Beim Ankommen zeigen oder einfach euren Namen sagen.</p>
     </div>
     <p style="margin:20px 0 0;font-size:14px;color:#54565F">Euer Platz wird 15 Minuten ab der reservierten Zeit gehalten. Bleibt so lange ihr möchtet.</p>
     <p style="margin:20px 0 0"><a href="${esc(url)}" style="display:inline-block;background:#EC9B86;color:#2F3138;font-weight:700;text-decoration:none;padding:12px 20px;border-radius:999px">Reservierung ansehen</a></p>
-    <p style="margin:12px 0 0;font-size:13px;color:#54565F">Kostenlos stornieren bis 24 Stunden vorher.</p>
+    <p style="margin:12px 0 0;font-size:13px;color:#54565F">${cancelNote}</p>
   </div>
   <p style="font-size:12px;color:#54565F;text-align:center;margin-top:16px">${esc(SITE.name)} · Handelskai 94–96, 1200 Wien · ${esc(SITE.phoneDisplay)}</p>
 </div></body></html>`;

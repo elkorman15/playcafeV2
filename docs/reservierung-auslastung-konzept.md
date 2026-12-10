@@ -8,19 +8,19 @@ Ein System für alles: Website, Reservierungen und das Tablet am Eingang greifen
 2. **Bereiche und Tische sind frei einstellbar** in der Team-App unter *Einrichtung*: Name, Untertitel, Tische mit Plätzen, übliche Aufenthaltsdauer, Preisart, online reservierbar ja/nein.
 3. **Tische können geteilt werden.** Sitzen an einem 6er-Tisch 2 Personen, sind dort noch 4 Plätze frei. Das Team entscheidet beim Hinsetzen, ob jemand dazukommt. Eine Gruppe kann auch auf mehrere Tische verteilt werden.
 4. **Keine feste Endzeit.** Die Uhrzeit einer Reservierung ist die Ankunft. Für die Planung rechnet das System mit der üblichen Dauer des Bereichs (z. B. 2 Stunden). Wer länger bleibt, bleibt: Der Platz zählt so lange als belegt, bis das Team „Gegangen“ antippt.
-5. **Reservieren heißt bezahlen.** Mit Stripe wird der Platz erst fest, wenn bezahlt ist. Ohne Stripe-Schlüssel funktioniert alles genauso, dann steht „vor Ort zu bezahlen“.
+5. **Online wird nur der Eintritt bezahlt.** In Bereichen mit Eintritt (Spielbereich, Babybereich) wird der Platz erst fest, wenn der Eintritt über Stripe bezahlt ist. Bereiche ohne Eintritt (Café, Arbeitsbereich) sind kostenlos reservierbar. Ohne Stripe-Schlüssel funktioniert alles genauso, dann steht „Eintritt vor Ort“.
 6. **Kein Online-Kontingent.** Online kann alles reserviert werden, was frei ist.
 
-## Bereiche (Beispielwerte, in der Team-App änderbar)
+## Bereiche (in der Team-App änderbar)
 
-| Bereich | Wer braucht einen Platz | Preis bei Reservierung |
+| Bereich | Wer braucht einen Platz | Online zu bezahlen |
 | --- | --- | --- |
 | Spielbereich | nur Erwachsene (Kinder spielen) | Eintritt laut Preisliste |
 | Babybereich | nur Erwachsene (Elternplätze) | Eintritt laut Preisliste |
-| Café | Erwachsene und Kinder | Guthaben pro Platz, wird vor Ort verrechnet |
-| Arbeitsbereich | Erwachsene | Guthaben pro Platz, wird vor Ort verrechnet |
+| Café | Erwachsene und Kinder | nichts |
+| Arbeitsbereich | Erwachsene | nichts |
 
-Ob Kinder einen eigenen Platz brauchen, ist pro Bereich ein Häkchen.
+„Mit Eintritt“ und „Kinder brauchen einen eigenen Platz“ sind pro Bereich ein Häkchen. Tische und Plätze sind beim ersten Start nur Platzhalter, bis der echte Raumplan eingetragen ist. Übliche Dauer: 2 Stunden (änderbar).
 
 ## Wann ist ein Platz frei?
 
@@ -37,7 +37,9 @@ Ist für eine Gruppe nicht genug frei, ist die Uhrzeit ausgegraut. Gebucht wird 
 - Der Platz wird **15 Minuten** ab der reservierten Uhrzeit gehalten.
 - Danach gibt das System den Platz automatisch für Gäste ohne Reservierung frei. Auf dem Tablet steht „überfällig, Platz freigegeben“.
 - Die Reservierung bleibt gültig: Kommt der Gast doch noch, wird er eingecheckt, wenn etwas frei ist.
-- Das Geld bleibt bei Nichterscheinen bei euch (steht so in den Bedingungen, die der Gast bestätigt). Kostenlos stornieren geht bis 24 Stunden vorher, online mit automatischer Rückerstattung.
+- Bezahlter Eintritt: kostenlos stornieren bis 24 Stunden vorher (automatische Rückerstattung), danach und bei Nichterscheinen keine Rückerstattung. Der Gast bestätigt das beim Buchen.
+- Kostenlose Reservierung (Café, Arbeiten): stornieren bis zur reservierten Uhrzeit.
+- Die 15 Minuten und die 24 Stunden sind Vorschläge und in `lib/booking/core.ts` schnell geändert.
 
 So steht kein Platz leer, weil jemand nicht kommt, und wer nicht kommt, hat trotzdem bezahlt.
 
@@ -45,7 +47,7 @@ So steht kein Platz leer, weil jemand nicht kommt, und wer nicht kommt, hat trot
 
 1. Startseite: Live-Auslastung ansehen, „Platz reservieren“.
 2. Bereich → Erwachsene/Kinder → Tag → Uhrzeit (nur freie) → Name, E-Mail, Telefon optional.
-3. Bezahlen bei Stripe (Karte, EPS, Apple Pay, Google Pay).
+3. Bei Bereichen mit Eintritt: Eintritt bei Stripe bezahlen (Karte, EPS, Apple Pay, Google Pay).
 4. Bestätigungsseite und E-Mail mit **QR-Code** und **4-stelligem Code**, Link zum Stornieren.
 
 ## Ablauf vor Ort (Tablet, `/team`)

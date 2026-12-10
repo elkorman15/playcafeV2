@@ -450,7 +450,7 @@ function ScanDialog({ s, close, setDlg, show }: { s: State; close: () => void; s
 }
 
 /* ───────── Einrichtung: Bereiche und Tische ───────── */
-type SArea = { id?: number; name: string; subtitle: string; stay_minutes: number; price_mode: "entry" | "deposit"; deposit_cents: number; kids_need_seat: number; bookable: number; active: number; tables: { id?: number; label: string; seats: number; active: number }[] };
+type SArea = { id?: number; name: string; subtitle: string; stay_minutes: number; entry: number; kids_need_seat: number; bookable: number; active: number; tables: { id?: number; label: string; seats: number; active: number }[] };
 
 function Setup({ show, reload }: { show: (t: string, bad?: boolean) => void; reload: () => void }) {
   const [areas, setAreas] = useState<SArea[] | null>(null);
@@ -483,7 +483,7 @@ function Setup({ show, reload }: { show: (t: string, bad?: boolean) => void; rel
       <div className="t-area" style={{ display: "flex", flexWrap: "wrap", gap: "1rem", alignItems: "center", justifyContent: "space-between" }}>
         <p style={{ fontWeight: 700 }}>Insgesamt {total} Sitzplätze. Änderungen gelten sofort für Website und Tischplan.</p>
         <span style={{ display: "flex", gap: ".5rem" }}>
-          <button type="button" className="btn soft" onClick={() => { setAreas([...areas, { name: "Neuer Bereich", subtitle: "", stay_minutes: 120, price_mode: "deposit", deposit_cents: 0, kids_need_seat: 1, bookable: 1, active: 1, tables: [{ label: "T1", seats: 4, active: 1 }] }]); setDirty(true); }}>+ Bereich</button>
+          <button type="button" className="btn soft" onClick={() => { setAreas([...areas, { name: "Neuer Bereich", subtitle: "", stay_minutes: 120, entry: 0, kids_need_seat: 1, bookable: 1, active: 1, tables: [{ label: "T1", seats: 4, active: 1 }] }]); setDirty(true); }}>+ Bereich</button>
           <button type="button" className="btn" onClick={save} disabled={busy || !dirty}>{busy ? "Speichert …" : dirty ? "Speichern" : "Gespeichert"}</button>
         </span>
       </div>
@@ -494,15 +494,9 @@ function Setup({ show, reload }: { show: (t: string, bad?: boolean) => void; rel
             <div className="field"><label>Name</label><input className="input" value={a.name} onChange={(e) => upd(i, (x) => ({ ...x, name: e.target.value }))} /></div>
             <div className="field"><label>Untertitel (Website)</label><input className="input" value={a.subtitle} onChange={(e) => upd(i, (x) => ({ ...x, subtitle: e.target.value }))} /></div>
             <div className="field"><label>Übliche Dauer (Min.)</label><input className="input" type="number" min={30} step={15} value={a.stay_minutes} onChange={(e) => upd(i, (x) => ({ ...x, stay_minutes: Number(e.target.value) }))} /></div>
-            <div className="field"><label>Preis bei Reservierung</label>
-              <select className="input" value={a.price_mode} onChange={(e) => upd(i, (x) => ({ ...x, price_mode: e.target.value as "entry" | "deposit" }))}>
-                <option value="entry">Eintritt laut Preisliste</option>
-                <option value="deposit">Guthaben pro Platz</option>
-              </select>
-            </div>
-            {a.price_mode === "deposit" && <div className="field"><label>Guthaben pro Platz (€)</label><input className="input" type="number" min={0} step={1} value={a.deposit_cents / 100} onChange={(e) => upd(i, (x) => ({ ...x, deposit_cents: Math.round(Number(e.target.value) * 100) }))} /></div>}
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "1.2rem" }}>
+            <label className="check"><input type="checkbox" checked={!!a.entry} onChange={(e) => upd(i, (x) => ({ ...x, entry: e.target.checked ? 1 : 0 }))} /><span>Mit Eintritt (wird beim Reservieren bezahlt)</span></label>
             <label className="check"><input type="checkbox" checked={!!a.kids_need_seat} onChange={(e) => upd(i, (x) => ({ ...x, kids_need_seat: e.target.checked ? 1 : 0 }))} /><span>Kinder brauchen einen eigenen Sitzplatz</span></label>
             <label className="check"><input type="checkbox" checked={!!a.bookable} onChange={(e) => upd(i, (x) => ({ ...x, bookable: e.target.checked ? 1 : 0 }))} /><span>Online reservierbar</span></label>
             <label className="check"><input type="checkbox" checked={!!a.active} onChange={(e) => upd(i, (x) => ({ ...x, active: e.target.checked ? 1 : 0 }))} /><span>Bereich aktiv</span></label>

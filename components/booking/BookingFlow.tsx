@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { isValidEmail } from "@/lib/site";
 import "@/app/booking.css";
 
-type AreaInfo = { id: number; name: string; subtitle: string; stay: number; priceMode: "entry" | "deposit"; deposit: number; kidsNeedSeat: boolean; capacity: number; maxTable: number };
+type AreaInfo = { id: number; name: string; subtitle: string; stay: number; entry: boolean; kidsNeedSeat: boolean; capacity: number; maxTable: number };
 type Meta = { first: string; last: string; openDays: number[]; payOnline: boolean; maxPeople: number; areas: AreaInfo[] };
 type Slot = { time: string; free: number; ok: boolean };
 
@@ -44,7 +44,7 @@ export default function BookingFlow() {
   }, []);
 
   const area = meta?.areas.find((a) => a.id === areaId) ?? null;
-  const needKid = area?.priceMode === "entry";
+  const needKid = !!area?.entry;
   const max = meta?.maxPeople ?? 8;
 
   useEffect(() => { if (needKid && kids < 1) setKids(1); }, [needKid, kids]);
@@ -132,7 +132,7 @@ export default function BookingFlow() {
               onClick={() => { setAreaId(a.id); requestAnimationFrame(() => dateRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })); }}>
               <b>{a.name}</b>
               <small>{a.subtitle}</small>
-              <small>{a.priceMode === "entry" ? "Eintritt laut Preisliste" : a.deposit ? `${euro(a.deposit)} Guthaben pro Platz` : "kostenlos"}</small>
+              <small>{a.entry ? "Eintritt laut Preisliste" : "kostenlos reservieren"}</small>
             </button>
           ))}
         </div>
@@ -208,16 +208,19 @@ export default function BookingFlow() {
           <dt>Wann</dt><dd>{date ? `${fmt(date, { weekday: "long", day: "numeric", month: "long" })}${time ? `, ${time} Uhr` : ""}` : "–"}</dd>
           <dt>Personen</dt><dd>{adults} {adults === 1 ? "Erwachsener" : "Erwachsene"}{kids ? `, ${kids} ${kids === 1 ? "Kind" : "Kinder"}` : ""}</dd>
         </dl>
-        <div className="sum">
-          <span style={{ fontWeight: 800 }}>{meta.payOnline ? "Jetzt zu bezahlen" : "Vor Ort zu bezahlen"}</span>
-          <b>{area ? euro(price) : "–"}</b>
-        </div>
-        {area?.priceMode === "entry" && <p style={{ fontWeight: 600, fontSize: ".9rem" }}>Das ist euer Eintritt. Vor Ort zahlt ihr nur noch, was ihr esst und trinkt.</p>}
-        {area?.priceMode === "deposit" && price > 0 && <p style={{ fontWeight: 600, fontSize: ".9rem" }}>Das ist Guthaben, das vor Ort mit euren Getränken und Speisen verrechnet wird.</p>}
+        {area?.entry ? <>
+          <div className="sum">
+            <span style={{ fontWeight: 800 }}>{meta.payOnline ? "Eintritt, jetzt zu bezahlen" : "Eintritt, vor Ort zu bezahlen"}</span>
+            <b>{euro(price)}</b>
+          </div>
+          <p style={{ fontWeight: 600, fontSize: ".9rem" }}>Essen und Trinken zahlt ihr vor Ort.</p>
+        </> : area ? <p style={{ fontWeight: 700 }}>Die Reservierung ist kostenlos. Essen und Trinken zahlt ihr vor Ort.</p> : null}
         <ul className="rules">
           <li>Euer Platz wird 15 Minuten ab der reservierten Zeit gehalten.</li>
-          <li>Kostenlos stornieren bis 24 Stunden vorher, das Geld kommt zurück.</li>
-          <li>Später oder bei Nichterscheinen gibt es leider keine Rückerstattung.</li>
+          {area?.entry ? <>
+            <li>Kostenlos stornieren bis 24 Stunden vorher, das Geld kommt zurück.</li>
+            <li>Später oder bei Nichterscheinen gibt es leider keine Rückerstattung.</li>
+          </> : <li>Falls ihr doch nicht kommt, storniert bitte über den Link in der Bestätigung.</li>}
         </ul>
         <label className="check">
           <input type="checkbox" name="consent" aria-invalid={err?.field === "consent" || undefined} />

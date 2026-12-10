@@ -17,8 +17,7 @@ CREATE TABLE IF NOT EXISTS areas (
   name          TEXT NOT NULL,
   subtitle      TEXT NOT NULL DEFAULT '',
   stay_minutes  INTEGER NOT NULL DEFAULT 120,  -- übliche Aufenthaltsdauer, nur für die Planung
-  price_mode    TEXT NOT NULL DEFAULT 'entry', -- entry = Eintritt laut Preisliste, deposit = Guthaben pro Person
-  deposit_cents INTEGER NOT NULL DEFAULT 0,
+  entry         INTEGER NOT NULL DEFAULT 1,     -- 1 = Eintritt laut Preisliste wird bei der Reservierung bezahlt
   kids_need_seat INTEGER NOT NULL DEFAULT 0,   -- 1 = auch Kinder brauchen einen Sitzplatz (z. B. Café)
   bookable      INTEGER NOT NULL DEFAULT 1,
   sort          INTEGER NOT NULL DEFAULT 0,
@@ -75,16 +74,17 @@ CREATE TABLE IF NOT EXISTS seatings (
 function seed(db: DatabaseSync) {
   const n = db.prepare("SELECT COUNT(*) AS n FROM areas").get() as { n: number };
   if (n.n > 0) return;
-  const areas: [string, string, number, string, number, number, [string, number][]][] = [
-    ["Spielbereich", "Tische rund um das Spielgerüst", 120, "entry", 0, 0, [["S1", 4], ["S2", 4], ["S3", 4], ["S4", 4], ["S5", 6], ["S6", 6]]],
-    ["Babybereich", "Ruhige Elternplätze, 0–1 Jahr", 120, "entry", 0, 0, [["B1", 2], ["B2", 2], ["B3", 2], ["B4", 2]]],
-    ["Café", "Tische vorne, ohne Eintritt", 90, "deposit", 500, 1, [["C1", 2], ["C2", 2], ["C3", 2], ["C4", 2], ["C5", 4], ["C6", 4]]],
-    ["Arbeitsbereich", "Einzelplätze mit Steckdose", 180, "deposit", 500, 0, [["A1", 1], ["A2", 1], ["A3", 1], ["A4", 1], ["A5", 2], ["A6", 2]]],
+  // Tische und Plätze sind nur Platzhalter, bis der echte Raumplan eingetragen ist.
+  const areas: [string, string, number, number, [string, number][]][] = [
+    ["Spielbereich", "Mit Eintritt", 1, 0, [["S1", 4], ["S2", 4], ["S3", 4], ["S4", 4]]],
+    ["Babybereich", "Ruhiger Babybereich, mit Eintritt", 1, 0, [["B1", 2], ["B2", 2]]],
+    ["Café", "Ohne Eintritt, auch ohne Kind", 0, 1, [["C1", 2], ["C2", 2], ["C3", 4]]],
+    ["Arbeitsbereich", "Ohne Eintritt, gratis WLAN", 0, 0, [["A1", 1], ["A2", 1], ["A3", 1]]],
   ];
-  const ia = db.prepare("INSERT INTO areas (name, subtitle, stay_minutes, price_mode, deposit_cents, kids_need_seat, sort) VALUES (?, ?, ?, ?, ?, ?, ?)");
+  const ia = db.prepare("INSERT INTO areas (name, subtitle, stay_minutes, entry, kids_need_seat, sort) VALUES (?, ?, 120, ?, ?, ?)");
   const it = db.prepare("INSERT INTO tables (area_id, label, seats, sort) VALUES (?, ?, ?, ?)");
-  areas.forEach(([name, sub, stay, mode, dep, kidsSeat, tables], i) => {
-    const r = ia.run(name, sub, stay, mode, dep, kidsSeat, i);
+  areas.forEach(([name, sub, entry, kidsSeat, tables], i) => {
+    const r = ia.run(name, sub, entry, kidsSeat, i);
     tables.forEach(([label, seats], j) => it.run(Number(r.lastInsertRowid), label, seats, j));
   });
 }

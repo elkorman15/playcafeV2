@@ -67,13 +67,13 @@ export default async function Page({ params, searchParams }: Props) {
           <dt>Name</dt><dd>{b.name}</dd>
           <dt>Bereich</dt><dd>{area?.name ?? "–"}</dd>
           <dt>Personen</dt><dd>{people}</dd>
-          {b.price_cents > 0 && <><dt>{b.paid ? "Bezahlt" : "Vor Ort"}</dt><dd>{euro(b.price_cents)}</dd></>}
+          {b.price_cents > 0 && <><dt>{b.paid ? "Eintritt bezahlt" : "Eintritt vor Ort"}</dt><dd>{euro(b.price_cents)}</dd></>}
         </dl>
       </div>
 
       {canGuestCancel(b) ? (
         <div style={{ marginTop: "1.5rem" }}>
-          <p style={{ marginBottom: ".8rem" }}>Doch keine Zeit? Bis {FREE_CANCEL_HOURS} Stunden vorher könnt ihr kostenlos stornieren{b.paid ? ", das Geld kommt zurück" : ""}.</p>
+          <p style={{ marginBottom: ".8rem" }}>{b.price_cents > 0 ? `Doch keine Zeit? Bis ${FREE_CANCEL_HOURS} Stunden vorher könnt ihr kostenlos stornieren${b.paid ? ", das Geld kommt zurück" : ""}.` : "Doch keine Zeit? Dann storniert bitte hier, damit andere den Platz bekommen."}</p>
           <CancelButton token={b.token} />
         </div>
       ) : b.status === "confirmed" ? (

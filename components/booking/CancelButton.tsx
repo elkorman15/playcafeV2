@@ -15,7 +15,7 @@ export default function CancelButton({ token }: { token: string }) {
   };
   return (
     <>
-      <button type="button" className="btn soft" onClick={cancel} disabled={busy} style={{ color: "var(--ink)" }}>{busy ? "Einen Moment …" : "Kostenlos stornieren"}</button>
+      <button type="button" className="btn soft" onClick={cancel} disabled={busy} style={{ color: "var(--ink)" }}>{busy ? "Einen Moment …" : "Stornieren"}</button>
       {err && <p className="err" role="alert" style={{ marginTop: ".6rem" }}>{err}</p>}
     </>
   );
